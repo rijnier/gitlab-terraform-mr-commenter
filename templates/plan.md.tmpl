@@ -5,10 +5,11 @@
 {{- $totalUpdated := len $plan.Data.UpdatedResources}}
 {{- $totalRecreated := len $plan.Data.RecreatedResources}}
 {{- $totalDeleted := len $plan.Data.DeletedResources}}
+{{- $totalForgotten := len $plan.Data.ForgottenResources}}
 ### Plan: {{$plan.Name}}
 
 ```
-Resource Changes: {{$totalCreated}} to add, {{$totalUpdated}} to change, {{$totalRecreated}} to recreate, {{$totalDeleted}} to destroy
+Resource Changes: {{$totalCreated}} to add, {{$totalUpdated}} to change, {{$totalRecreated}} to recreate, {{$totalDeleted}} to destroy{{if $totalForgotten}}, {{$totalForgotten}} to forget{{end}}
 ```
 
 {{- if or $plan.Data.RecreatedResources $plan.Data.DeletedResources}}
@@ -52,6 +53,13 @@ Resource Changes: {{$totalCreated}} to add, {{$totalUpdated}} to change, {{$tota
 {{template "resourceDiff" .}}
 {{end}}
 {{end}}
+
+{{if $plan.Data.ForgottenResources}}
+#### ⏏️ Forget ({{$totalForgotten}})
+{{range $plan.Data.ForgottenResources}}
+{{template "resourceDiff" .}}
+{{- end}}
+{{- end}}
 
 </details>
 

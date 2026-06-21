@@ -22,6 +22,7 @@ type PlanData struct {
 	UpdatedResources   []*ResourceData
 	RecreatedResources []*ResourceData
 	DeletedResources   []*ResourceData
+	ForgottenResources []*ResourceData
 }
 
 type MultiPlanData struct {
@@ -70,10 +71,17 @@ func processChanges(resourceChanges []*tfjson.ResourceChange, planFile string) (
 		return nil, fmt.Errorf("terraform plan %s appears to be incomplete or in wrong format", planFile)
 	}
 
-	var created, updated, recreated, deleted []*tfjson.ResourceChange
+	var created, updated, recreated, deleted, forgotten []*tfjson.ResourceChange
 
 	for _, change := range resourceChanges {
 		if len(change.Change.Actions) == 0 {
+			continue
+		}
+		if change.Change.Actions.NoOp() || change.Change.Actions.Read() {
+			continue
+		}
+		if change.Change.Actions.Forget() {
+			forgotten = append(forgotten, change)
 			continue
 		}
 
@@ -98,13 +106,15 @@ func processChanges(resourceChanges []*tfjson.ResourceChange, planFile string) (
 	sortByAddress(updated)
 	sortByAddress(recreated)
 	sortByAddress(deleted)
+	sortByAddress(forgotten)
 
 	return &PlanData{
 		CreatedResources:   buildResourceData(created),
 		UpdatedResources:   buildResourceData(updated),
 		RecreatedResources: buildResourceData(recreated),
 		DeletedResources:   buildResourceData(deleted),
-		HasChanges:         len(created) > 0 || len(updated) > 0 || len(recreated) > 0 || len(deleted) > 0,
+		ForgottenResources: buildResourceData(forgotten),
+		HasChanges:         len(created) > 0 || len(updated) > 0 || len(recreated) > 0 || len(deleted) > 0 || len(forgotten) > 0,
 	}, nil
 }
 

@@ -163,6 +163,7 @@ func TestProcessChanges(t *testing.T) {
 		wantUpdated       int
 		wantRecreated     int
 		wantDeleted       int
+		wantForgotten     int
 	}{
 		{
 			name:              "updates_and_deletes",
@@ -170,6 +171,7 @@ func TestProcessChanges(t *testing.T) {
 			wantHasChanges:    true,
 			wantUpdated:       2,
 			wantDeleted:       2,
+			wantForgotten:     0,
 		},
 		{
 			name:              "creates_and_recreate",
@@ -177,12 +179,20 @@ func TestProcessChanges(t *testing.T) {
 			wantHasChanges:    true,
 			wantCreated:       3,
 			wantRecreated:     1,
+			wantForgotten:     0,
 		},
 		{
 			name:              "deep_nested",
 			planFile:          filepath.Join("testdata", "plan-deep-nested.json"),
 			wantHasChanges:    true,
 			wantUpdated:       2,
+			wantForgotten:     0,
+		},
+		{
+			name:              "forget_and_noop",
+			planFile:          filepath.Join("testdata", "plan-forget-noop.json"),
+			wantHasChanges:    true,
+			wantForgotten:     2,
 		},
 	}
 
@@ -221,8 +231,11 @@ func TestProcessChanges(t *testing.T) {
 			if len(got.DeletedResources) != tt.wantDeleted {
 				t.Errorf("DeletedResources len = %d, want %d", len(got.DeletedResources), tt.wantDeleted)
 			}
+			if len(got.ForgottenResources) != tt.wantForgotten {
+				t.Errorf("ForgottenResources len = %d, want %d", len(got.ForgottenResources), tt.wantForgotten)
+			}
 
-			allResources := append(append(append(got.CreatedResources, got.UpdatedResources...), got.RecreatedResources...), got.DeletedResources...)
+			allResources := append(append(append(append(got.CreatedResources, got.UpdatedResources...), got.RecreatedResources...), got.DeletedResources...), got.ForgottenResources...)
 			for _, rd := range allResources {
 				if rd.Address == "" {
 					t.Error("expected non-empty Address")
